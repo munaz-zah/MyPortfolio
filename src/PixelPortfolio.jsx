@@ -399,6 +399,7 @@ const PixelPortfolio = () => {
 
           <div className="flex flex-col sm:flex-row gap-4 md:gap-6">
             <button 
+              onClick={() => scrollToSection('projects')}
               className="px-8 md:px-10 py-3 md:py-4 font-medium tracking-widest transition-all duration-300 hover:scale-[1.02] relative group overflow-hidden text-xs md:text-sm w-full sm:w-auto"
               style={{
                 backgroundColor: '#490F0F',
