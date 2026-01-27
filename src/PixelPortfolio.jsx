@@ -8,6 +8,7 @@ const PixelPortfolio = () => {
   const [cursorPos, setCursorPos] = useState({ x: 0, y: 0 });
   const [activeSection, setActiveSection] = useState('home');
   const [isMobile, setIsMobile] = useState(false);
+  const [darkMode, setDarkMode] = useState(true); // Dark mode by default
   const canvasRef = useRef(null);
   const sceneRef = useRef(null);
   const cursorPosRef = useRef({ x: 0, y: 0 });
@@ -20,6 +21,18 @@ const PixelPortfolio = () => {
   const contactRef = useRef(null);
   
   const fullText = "Full-stack engineer transforming complexity into elegant, scalable systems. Specializing in Java, Python, machine learning, and modern web technologies.";
+
+  // Apply theme to document root
+  useEffect(() => {
+    // Set dark mode by default on first load
+    document.documentElement.setAttribute('data-theme', 'dark');
+    
+    if (darkMode) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+    }
+  }, [darkMode]);
 
   // Detect mobile/tablet
   useEffect(() => {
@@ -46,6 +59,37 @@ const PixelPortfolio = () => {
       refs[section].current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
+  
+  // Detect which section is in view and update navigation
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollPosition = window.scrollY + 100;
+      
+      const sections = [
+        { name: 'home', ref: homeRef },
+        { name: 'projects', ref: projectsRef },
+        { name: 'skills', ref: skillsRef },
+        { name: 'certifications', ref: certificationsRef },
+        { name: 'contact', ref: contactRef }
+      ];
+      
+      for (let i = sections.length - 1; i >= 0; i--) {
+        const section = sections[i];
+        if (section.ref.current) {
+          const sectionTop = section.ref.current.offsetTop;
+          if (scrollPosition >= sectionTop - 100) {
+            setActiveSection(section.name);
+            break;
+          }
+        }
+      }
+    };
+    
+    window.addEventListener('scroll', handleScroll);
+    handleScroll();
+    
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
   
   // Loading animation
   useEffect(() => {
@@ -91,7 +135,7 @@ const PixelPortfolio = () => {
     }
   }, [isMobile]);
 
-  // Enhanced Three.js scene
+  // Enhanced Three.js scene with semantic colors
   useEffect(() => {
     if (loading || !canvasRef.current) return;
 
@@ -102,10 +146,13 @@ const PixelPortfolio = () => {
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setClearColor(0x000000, 0);
     
-    // Adjust particle count based on device
     const particleCount = isMobile ? 20 : 35;
     const shapes = [];
-    const colors = [0x490F0F, 0xBD273B, 0xE46E80, 0x365245, 0x8B1E3F];
+    
+    // Semantic colors for Three.js - accent tones only
+    const accentPrimary = darkMode ? 0xC97A88 : 0x7B2C3D;
+    const accentSecondary = darkMode ? 0xE3A6B1 : 0xE8B4BC;
+    const shapeColors = [accentPrimary, accentSecondary];
     
     for (let i = 0; i < particleCount; i++) {
       const geometryTypes = [
@@ -126,21 +173,22 @@ const PixelPortfolio = () => {
       }
       
       const material = new THREE.MeshPhysicalMaterial({ 
-        color: colors[Math.floor(Math.random() * colors.length)],
+        color: shapeColors[i % 2],
         metalness: 0.8,
         roughness: 0.2,
         clearcoat: 0.7,
         clearcoatRoughness: 0.1,
         transmission: 0.15,
         transparent: true,
-        opacity: 0.85,
+        opacity: 0.85, // Increased for visibility
         reflectivity: 0.9
       });
       const shape = new THREE.Mesh(geometry, material);
       
-      shape.position.x = (Math.random() - 0.5) * 35;
-      shape.position.y = (Math.random() - 0.5) * 25;
-      shape.position.z = (Math.random() - 0.5) * 25 - 10;
+      // Expanded spawn range for better distribution
+      shape.position.x = (Math.random() - 0.5) * 50; // Increased from 35 to 50
+      shape.position.y = (Math.random() - 0.5) * 40; // Increased from 25 to 40
+      shape.position.z = (Math.random() - 0.5) * 35 - 10; // Increased from 25 to 35
       
       shape.rotation.x = Math.random() * Math.PI;
       shape.rotation.y = Math.random() * Math.PI;
@@ -157,27 +205,23 @@ const PixelPortfolio = () => {
       shapes.push(shape);
     }
 
-    // Enhanced lighting
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+    // Soft, cinematic lighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
     scene.add(ambientLight);
     
-    const directionalLight = new THREE.DirectionalLight(0xffffff, 1.2);
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
     directionalLight.position.set(15, 15, 8);
     scene.add(directionalLight);
     
-    const pointLight1 = new THREE.PointLight(0xBD273B, 2, 60);
+    const pointLight1 = new THREE.PointLight(accentPrimary, 1.2, 60);
     pointLight1.position.set(20, 15, 15);
     scene.add(pointLight1);
     
-    const pointLight2 = new THREE.PointLight(0xE46E80, 1.8, 60);
+    const pointLight2 = new THREE.PointLight(accentSecondary, 1.0, 60);
     pointLight2.position.set(-20, 10, -15);
     scene.add(pointLight2);
-    
-    const pointLight3 = new THREE.PointLight(0x365245, 1.5, 50);
-    pointLight3.position.set(0, -15, 10);
-    scene.add(pointLight3);
 
-    camera.position.z = 25;
+    camera.position.z = 30; // Moved back from 25 to 30 for wider view
     sceneRef.current = { scene, camera, renderer, shapes };
 
     let time = 0;
@@ -185,7 +229,6 @@ const PixelPortfolio = () => {
       requestAnimationFrame(animate);
       time += 0.005;
       
-      // Camera follows mouse (desktop only)
       if (!isMobile) {
         const targetRotationX = (cursorPosRef.current.y / window.innerHeight - 0.5) * 0.15;
         const targetRotationY = (cursorPosRef.current.x / window.innerWidth - 0.5) * 0.15;
@@ -205,9 +248,10 @@ const PixelPortfolio = () => {
         shape.scale.x = 1 + Math.sin(time * 2 + i) * 0.05;
         shape.scale.y = 1 + Math.cos(time * 2 + i) * 0.05;
         
-        if (Math.abs(shape.position.x) > 20) shape.userData.velocity.x *= -1;
-        if (Math.abs(shape.position.y) > 15) shape.userData.velocity.y *= -1;
-        if (Math.abs(shape.position.z) > 15) shape.position.z *= 0.95;
+        // Updated boundaries to match expanded distribution
+        if (Math.abs(shape.position.x) > 28) shape.userData.velocity.x *= -1;
+        if (Math.abs(shape.position.y) > 22) shape.userData.velocity.y *= -1;
+        if (Math.abs(shape.position.z) > 20) shape.position.z *= 0.95;
       });
       
       pointLight1.position.x = 20 + Math.sin(time * 0.5) * 5;
@@ -228,56 +272,16 @@ const PixelPortfolio = () => {
       window.removeEventListener('resize', handleResize);
       renderer.dispose();
     };
-  }, [loading, isMobile]);
+  }, [loading, isMobile, darkMode]);
 
   if (loading) {
     return (
-      <div className="fixed inset-0 bg-white flex items-center justify-center overflow-hidden">
-        <div className="absolute inset-0" style={{
-          backgroundImage: `
-            repeating-linear-gradient(45deg, #E1D6D9 0, #E1D6D9 1px, transparent 0, transparent 50%),
-            repeating-linear-gradient(-45deg, #E1D6D9 0, #E1D6D9 1px, transparent 0, transparent 50%)
-          `,
-          backgroundSize: '60px 60px',
-          opacity: 0.15
-        }} />
-        
+      <div className="fixed inset-0 flex items-center justify-center overflow-hidden" style={{ backgroundColor: '#120A0D' }}>
         <div className="text-center z-10 px-4">
-          <div className="mb-12 md:mb-16">
-            <div className="relative w-32 h-32 md:w-40 md:h-40 mx-auto">
-              <div className="absolute inset-0 rounded-full" style={{ 
-                borderColor: '#BD273B',
-                borderTopColor: 'transparent',
-                borderWidth: '3px',
-                borderStyle: 'solid',
-                animation: 'spin 3s linear infinite'
-              }} />
-              <div className="absolute inset-6 rounded-full" style={{ 
-                borderColor: '#E46E80',
-                borderTopColor: 'transparent',
-                borderWidth: '3px',
-                borderStyle: 'solid',
-                animation: 'spin 4s linear infinite reverse'
-              }} />
-              <div className="absolute inset-12 rounded-full" style={{ 
-                borderColor: '#490F0F',
-                borderTopColor: 'transparent',
-                borderWidth: '3px',
-                borderStyle: 'solid',
-                animation: 'spin 5s linear infinite'
-              }} />
-            </div>
-          </div>
-          <div className="text-4xl md:text-6xl font-bold mb-4 md:mb-6 tracking-tight italic" style={{ 
-            color: '#490F0F',
+          <div className="text-8xl md:text-9xl font-bold tracking-tight" style={{ 
+            color: '#C97A88',
             fontFamily: "'Playfair Display', serif",
-            fontWeight: 700
-          }}>
-            Just a sec
-          </div>
-          <div className="text-2xl md:text-3xl font-light mb-6 md:mb-8 tracking-widest" style={{ 
-            color: '#BD273B',
-            letterSpacing: '0.3em'
+            fontWeight: 900
           }}>
             {loadProgress}%
           </div>
@@ -287,90 +291,81 @@ const PixelPortfolio = () => {
   }
 
   return (
-    <div className="relative min-h-screen bg-white overflow-hidden">
-      <div className="fixed inset-0 pointer-events-none" style={{
-        backgroundImage: `
-          repeating-linear-gradient(45deg, #E1D6D9 0, #E1D6D9 1px, transparent 0, transparent 50%),
-          repeating-linear-gradient(-45deg, #E1D6D9 0, #E1D6D9 1px, transparent 0, transparent 50%)
-        `,
-        backgroundSize: '80px 80px',
-        opacity: 0.08
-      }} />
+    <div className="relative min-h-screen overflow-hidden bg-main transition-colors duration-500">
+      {/* Background pattern */}
+      <div className="fixed inset-0 pointer-events-none pattern-bg" />
 
       {/* Custom Cursor - desktop only */}
       {!isMobile && (
         <div 
-          className="fixed pointer-events-none z-50 transition-transform duration-150"
+          className="cursor-custom"
           style={{
             left: cursorPos.x - 8,
-            top: cursorPos.y - 8,
-            width: '16px',
-            height: '16px'
+            top: cursorPos.y - 8
           }}
         >
-          <div className="w-full h-full rounded-full border-2" style={{ 
-            borderColor: '#BD273B',
-            backgroundColor: 'rgba(189, 39, 59, 0.2)'
-          }} />
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: '#BD273B' }} />
-          </div>
+          <div className="cursor-ring" />
+          <div className="cursor-dot" />
         </div>
       )}
 
-      {/* Three.js Canvas - Visual only, events pass through */}
-      <canvas ref={canvasRef} className="fixed inset-0 opacity-20 pointer-events-none" style={{ zIndex: 0 }} />
+      {/* Three.js Canvas */}
+      <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none" style={{ zIndex: 0, opacity: 0.25 }} />
 
-      {/* Main content wrapper with higher z-index and clickable elements */}
+      {/* Main content wrapper */}
       <div className="relative pointer-events-auto" style={{ zIndex: 10 }}>
 
-      {/* Navigation - Responsive - Centered */}
-      <nav className="fixed top-0 left-0 right-0 z-40 p-4 md:p-6 bg-white bg-opacity-95 backdrop-blur-sm border-b" style={{ borderColor: '#E1D6D9' }}>
+      {/* Dark Mode Toggle */}
+      <button
+        onClick={() => setDarkMode(!darkMode)}
+        className="theme-toggle"
+        aria-label="Toggle dark mode"
+      >
+        {darkMode ? (
+          <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" fillRule="evenodd" clipRule="evenodd"></path>
+          </svg>
+        ) : (
+          <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path>
+          </svg>
+        )}
+      </button>
+
+      {/* Navigation */}
+      <nav className="nav-bar">
         <div className="container mx-auto flex justify-center items-center">
           <div className="flex gap-4 md:gap-10">
             {['Home', 'Projects', 'Skills', 'Certifications', 'Contact'].map(item => (
               <button
                 key={item}
                 onClick={() => scrollToSection(item.toLowerCase())}
-                className="font-medium tracking-wide transition-all duration-300 hover:opacity-100 relative group text-xs md:text-base"
-                style={{
-                  color: activeSection === item.toLowerCase() ? '#BD273B' : '#490F0F',
-                  opacity: activeSection === item.toLowerCase() ? 1 : 0.6,
-                  letterSpacing: '0.1em'
-                }}
+                className={`nav-link ${activeSection === item.toLowerCase() ? 'nav-link-active' : ''}`}
               >
                 {item}
-                <div className="absolute -bottom-1 left-0 right-0 h-px scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left" style={{ 
-                  backgroundColor: '#BD273B',
-                  transform: activeSection === item.toLowerCase() ? 'scaleX(1)' : 'scaleX(0)'
-                }} />
+                <div className={`nav-underline ${activeSection === item.toLowerCase() ? 'nav-underline-active' : ''}`} />
               </button>
             ))}
           </div>
         </div>
       </nav>
 
-      {/* Hero Section - Fully Responsive */}
+      {/* Hero Section */}
       <div ref={homeRef} className="relative z-10 container mx-auto px-4 md:px-8 pt-28 md:pt-40 pb-20 md:pb-28">
         <div className="max-w-5xl">
-          <div className="text-xs md:text-sm mb-4 md:mb-6 tracking-widest font-semibold" style={{ 
-            color: '#365245',
-            letterSpacing: '0.3em'
-          }}>
+          <div className="text-sm mb-4 md:mb-6 tracking-widest font-semibold text-muted" style={{ letterSpacing: '0.3em' }}>
             HELLO I'M
           </div>
           
           <div className="space-y-1 md:space-y-2 mb-6 md:mb-10">
-            <h1 className="font-bold leading-none" style={{ 
-              color: '#490F0F',
+            <h1 className="font-bold leading-none text-primary" style={{ 
               fontSize: 'clamp(3rem, 10vw, 5rem)',
               lineHeight: 0.9,
               fontWeight: 900
             }}>
               Munazzah
             </h1>
-            <h1 className="font-bold leading-none" style={{ 
-              color: '#BD273B',
+            <h1 className="font-bold leading-none text-accent-primary" style={{ 
               fontSize: 'clamp(2.8rem, 9vw, 4.5rem)',
               lineHeight: 0.9,
               fontWeight: 900
@@ -379,132 +374,91 @@ const PixelPortfolio = () => {
             </h1>
           </div>
           
-          <div className="text-xl md:text-3xl mb-6 md:mb-8 font-bold" style={{ 
-            color: '#365245',
-            letterSpacing: '0.05em',
-            fontFamily: "'Playfair Display', serif"
+          <div className="text-xl md:text-3xl mb-6 md:mb-8 font-bold text-accent-secondary playfair-font" style={{ 
+            letterSpacing: '0.05em'
           }}>
             Full-Stack Engineer & ML Enthusiast
           </div>
           
-          <div 
-            className="text-base md:text-xl mb-10 md:mb-14 min-h-[100px] md:min-h-[120px] leading-relaxed max-w-3xl font-medium" 
-            style={{ 
-              color: '#490F0F'
-            }}
-          >
+          <div className="text-base md:text-xl mb-10 md:mb-14 min-h-[100px] md:min-h-[120px] leading-relaxed max-w-3xl font-medium text-primary">
             {typedText}
-            <span className="animate-pulse ml-1 opacity-50" style={{ color: '#BD273B' }}>▮</span>
+            <span className="animate-pulse ml-1 opacity-50 text-accent-primary">▮</span>
           </div>
 
           <div className="flex flex-col sm:flex-row gap-4 md:gap-6">
             <button 
               onClick={() => scrollToSection('projects')}
-              className="px-8 md:px-10 py-3 md:py-4 font-medium tracking-widest transition-all duration-300 hover:scale-[1.02] relative group overflow-hidden text-xs md:text-sm w-full sm:w-auto"
-              style={{
-                backgroundColor: '#490F0F',
-                color: '#ffffff',
-                letterSpacing: '0.2em'
-              }}
+              className="btn-primary"
             >
               <span className="relative z-10">VIEW PROJECTS</span>
-              <div className="absolute inset-0 bg-[#BD273B] transform -translate-x-full group-hover:translate-x-0 transition-transform duration-500" />
+              <div className="btn-primary-overlay" />
             </button>
             <a
               href="/Munazzah_Tahreem_CV.pdf"
               download="Munazzah_Tahreem_CV.pdf"
-              className="px-8 md:px-10 py-3 md:py-4 font-medium tracking-widest transition-all duration-300 hover:scale-[1.02] relative group text-xs md:text-sm w-full sm:w-auto inline-block text-center"
-              style={{
-                backgroundColor: 'transparent',
-                color: '#365245',
-                border: '1px solid #365245',
-                letterSpacing: '0.2em'
-              }}
+              className="btn-secondary"
             >
               <span className="relative z-10">DOWNLOAD CV</span>
-              <div className="absolute inset-0 border-2 border-[#365245] opacity-0 group-hover:opacity-100 transition-opacity" />
+              <div className="btn-secondary-overlay" />
             </a>
           </div>
         </div>
       </div>
 
-      {/* Experience Section - Responsive */}
+      {/* Experience Section */}
       <div className="relative z-10 container mx-auto px-4 md:px-8 py-16 md:py-28">
-        <div className="flex items-center gap-4 md:gap-8 mb-10 md:mb-14">
-          <div className="flex-1 h-px" style={{ backgroundColor: '#E1D6D9' }} />
-          <h2 className="font-bold text-center whitespace-nowrap text-2xl md:text-4xl" style={{ 
-            color: '#490F0F',
-            letterSpacing: '0.1em'
-          }}>
-            Experience
-          </h2>
-          <div className="flex-1 h-px" style={{ backgroundColor: '#E1D6D9' }} />
+        <div className="section-header">
+          <div className="section-divider" />
+          <h2 className="section-title">Experience</h2>
+          <div className="section-divider" />
         </div>
         
-        <div className="bg-white border p-6 md:p-10 hover:shadow-xl transition-all duration-500 hover:-translate-y-1 group relative overflow-hidden" style={{ 
-          borderColor: '#E1D6D9'
-        }}>
-          <div className="absolute top-0 left-0 w-12 md:w-16 h-12 md:h-16 border-t border-l" style={{ borderColor: '#BD273B' }} />
-          <div className="absolute top-0 right-0 w-12 md:w-16 h-12 md:h-16 border-t border-r" style={{ borderColor: '#BD273B' }} />
-          <div className="absolute bottom-0 left-0 w-12 md:w-16 h-12 md:h-16 border-b border-l" style={{ borderColor: '#BD273B' }} />
-          <div className="absolute bottom-0 right-0 w-12 md:w-16 h-12 md:h-16 border-b border-r" style={{ borderColor: '#BD273B' }} />
+        <div className="card card-decorated">
+          <div className="card-corner card-corner-tl" />
+          <div className="card-corner card-corner-tr" />
+          <div className="card-corner card-corner-bl" />
+          <div className="card-corner card-corner-br" />
           
           <div className="flex flex-col md:flex-row justify-between items-start mb-6 md:mb-8 gap-4 md:gap-6">
             <div>
-              <h3 className="font-bold mb-2 md:mb-3 tracking-wide text-lg md:text-2xl" style={{ 
-                color: '#490F0F'
-              }}>
+              <h3 className="text-lg md:text-2xl font-bold mb-2 md:mb-3 tracking-wide text-primary">
                 Data Analytics & Cloud Intern
               </h3>
-              <div className="font-semibold tracking-widest text-base md:text-lg" style={{ 
-                color: '#BD273B',
-                letterSpacing: '0.15em'
-              }}>
+              <div className="text-base md:text-lg font-semibold tracking-widest text-accent-primary" style={{ letterSpacing: '0.15em' }}>
                 PwC India
               </div>
             </div>
-            <div className="font-medium tracking-widest px-4 md:px-5 py-2 text-xs md:text-sm" style={{ 
-              color: '#365245',
-              backgroundColor: '#f8f6f7',
-              letterSpacing: '0.1em'
-            }}>
+            <div className="badge-date">
               MAR 2025 – MAY 2025
             </div>
           </div>
-          <ul className="space-y-4 md:space-y-5 tracking-wide max-w-4xl text-sm md:text-lg" style={{ 
-            color: '#490F0F'
-          }}>
+          <ul className="space-y-4 md:space-y-5 tracking-wide max-w-4xl text-sm md:text-lg text-primary">
             <li className="flex">
-              <span className="mr-3 md:mr-4 font-bold" style={{ color: '#BD273B' }}>—</span>
-              <span>Automated backend development by building an LLD-to-code generator, reducing manual coding time by approximately <strong className="font-bold" style={{ color: '#BD273B' }}>40%</strong></span>
+              <span className="mr-3 md:mr-4 font-bold text-accent-primary">—</span>
+              <span>Automated backend development by building an LLD-to-code generator, reducing manual coding time by approximately <strong className="font-bold text-accent-primary">40%</strong></span>
             </li>
             <li className="flex">
-              <span className="mr-3 md:mr-4 font-bold" style={{ color: '#BD273B' }}>—</span>
-              <span>Developed a Python parser to extract structured data from unstructured design documents, improving parsing accuracy by <strong className="font-bold" style={{ color: '#BD273B' }}>30%</strong></span>
+              <span className="mr-3 md:mr-4 font-bold text-accent-primary">—</span>
+              <span>Developed a Python parser to extract structured data from unstructured design documents, improving parsing accuracy by <strong className="font-bold text-accent-primary">30%</strong></span>
             </li>
             <li className="flex">
-              <span className="mr-3 md:mr-4 font-bold" style={{ color: '#BD273B' }}>—</span>
+              <span className="mr-3 md:mr-4 font-bold text-accent-primary">—</span>
               <span>Optimized prompting strategies for large language models, increasing output consistency and reducing hallucination rates</span>
             </li>
             <li className="flex">
-              <span className="mr-3 md:mr-4 font-bold" style={{ color: '#BD273B' }}>—</span>
+              <span className="mr-3 md:mr-4 font-bold text-accent-primary">—</span>
               <span>Worked in Agile and cloud-native environments (AWS/GCP) using version control, scalable APIs, CI-style workflows, and modular components</span>
             </li>
           </ul>
         </div>
       </div>
 
-      {/* Projects Grid - Responsive */}
+      {/* Projects Grid */}
       <div ref={projectsRef} className="relative z-10 container mx-auto px-4 md:px-8 py-16 md:py-28">
-        <div className="flex items-center gap-4 md:gap-8 mb-10 md:mb-14">
-          <div className="flex-1 h-px" style={{ backgroundColor: '#E1D6D9' }} />
-          <h2 className="font-bold text-center whitespace-nowrap text-2xl md:text-4xl" style={{ 
-            color: '#490F0F',
-            letterSpacing: '0.1em'
-          }}>
-            Featured Projects
-          </h2>
-          <div className="flex-1 h-px" style={{ backgroundColor: '#E1D6D9' }} />
+        <div className="section-header">
+          <div className="section-divider" />
+          <h2 className="section-title">Featured Projects</h2>
+          <div className="section-divider" />
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
@@ -513,83 +467,56 @@ const PixelPortfolio = () => {
               title: 'HideNSeek', 
               tech: ['Java', 'React', 'Docker', 'Spring Boot'],
               desc: 'Full-stack steganography platform using LSB algorithm with RESTful APIs for secure image-based data concealment and extraction.',
-              color: '#490F0F',
               index: '01',
-              github: 'https://github.com/yourusername/hidenSeek'
+              github: 'https://github.com/munaz-zah/MyPortfolio'
             },
             { 
               title: 'DocuMind', 
               tech: ['Python', 'FastAPI', 'React', 'FAISS'],
               desc: 'RAG application with hybrid search combining semantic embeddings and BM25 for intelligent document retrieval and Q&A.',
-              color: '#BD273B',
               index: '02',
-              github: 'https://github.com/yourusername/documind'
+              github: 'https://github.com/munaz-zah/DocuMind'
             },
             { 
               title: 'IntelliScan', 
               tech: ['TensorFlow', 'PyTorch', 'Flask', 'React'],
               desc: 'Deep learning pipeline for MRI tumor segmentation and classification with 94% accuracy using U-Net architecture.',
-              color: '#365245',
               index: '03',
-              github: 'https://github.com/yourusername/intelliscan'
+              github: 'https://github.com/munaz-zah/IntelliScan'
             },
             { 
               title: 'My Portfolio', 
               tech: ['React.js', 'Three.js', 'Tailwind CSS', 'WebGL'],
               desc: 'Interactive 3D personal portfolio showcasing projects, skills, and certifications with real-time visual effects and modern design.',
-              color: '#8B1E3F',
               index: '04',
-              github: 'https://github.com/yourusername/portfolio'
+              github: 'https://github.com/munaz-zah/MyPortfolio'
             }
           ].map((project, i) => (
-            <div
-              key={i}
-              className="bg-white border p-6 md:p-8 transition-all duration-500 hover:shadow-2xl hover:-translate-y-2 group cursor-pointer relative overflow-hidden"
-              style={{ borderColor: '#E1D6D9' }}
-            >
-              <div className="absolute top-4 right-4 font-bold opacity-10" style={{ 
-                color: project.color,
-                fontSize: 'clamp(2.5rem, 8vw, 4rem)',
-                lineHeight: 1
-              }}>
-                {project.index}
-              </div>
+            <div key={i} className="project-card">
+              <div className="project-index">{project.index}</div>
               
               <div className="mb-5 md:mb-6">
-                <div className="w-12 h-12 md:w-14 md:h-14 mb-4 md:mb-5 flex items-center justify-center rounded-sm" style={{ 
-                  backgroundColor: `${project.color}15`,
-                  border: `2px solid ${project.color}30`
-                }}>
-                  <div className="w-6 h-6 md:w-7 md:h-7 rounded-sm" style={{ 
-                    backgroundColor: project.color
-                  }} />
+                <div className="project-icon">
+                  <div className="project-icon-inner" />
                 </div>
                 
-                <h3 className="font-bold mb-2 md:mb-3 tracking-wide text-lg md:text-2xl" style={{ 
-                  color: project.color
-                }}>
+                <a 
+                  href={project.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="project-title"
+                >
                   {project.title}
-                </h3>
+                </a>
                 
-                <p className="tracking-wide mb-5 md:mb-6 leading-relaxed text-sm md:text-lg" style={{ 
-                  color: '#490F0F'
-                }}>
+                <p className="tracking-wide mb-5 md:mb-6 leading-relaxed text-sm md:text-lg text-primary">
                   {project.desc}
                 </p>
               </div>
               
               <div className="flex flex-wrap gap-2 mb-5 md:mb-6">
                 {project.tech.map((t, idx) => (
-                  <span
-                    key={idx}
-                    className="px-3 py-1.5 font-medium tracking-wide border transition-all duration-300 group-hover:border-opacity-100 text-xs"
-                    style={{ 
-                      borderColor: `${project.color}40`,
-                      color: project.color,
-                      backgroundColor: 'transparent',
-                      letterSpacing: '0.05em'
-                    }}
-                  >
+                  <span key={idx} className="tech-badge">
                     {t}
                   </span>
                 ))}
@@ -599,8 +526,7 @@ const PixelPortfolio = () => {
                 href={project.github}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 font-medium tracking-wide transition-all duration-300 hover:gap-3 text-xs md:text-sm"
-                style={{ color: project.color }}
+                className="project-link"
               >
                 <span>View on GitHub</span>
                 <span>→</span>
@@ -610,92 +536,48 @@ const PixelPortfolio = () => {
         </div>
       </div>
 
-      {/* Skills Section - Responsive */}
+      {/* Skills Section */}
       <div ref={skillsRef} className="relative z-10 container mx-auto px-4 md:px-8 py-16 md:py-28">
-        <div className="flex items-center gap-4 md:gap-8 mb-10 md:mb-14">
-          <div className="flex-1 h-px" style={{ backgroundColor: '#E1D6D9' }} />
-          <h2 className="font-bold text-center whitespace-nowrap text-2xl md:text-4xl" style={{ 
-            color: '#490F0F',
-            letterSpacing: '0.1em'
-          }}>
-            Technical Skills
-          </h2>
-          <div className="flex-1 h-px" style={{ backgroundColor: '#E1D6D9' }} />
+        <div className="section-header">
+          <div className="section-divider" />
+          <h2 className="section-title">Technical Skills</h2>
+          <div className="section-divider" />
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
-          <div className="p-6 md:p-8 border bg-gradient-to-br from-white to-gray-50" style={{ borderColor: '#E1D6D9' }}>
-            <div className="mb-5 md:mb-6 pb-4 md:pb-5 border-b" style={{ borderColor: '#E1D6D9' }}>
-              <h3 className="font-bold tracking-widest text-sm md:text-base" style={{ 
-                color: '#BD273B',
-                letterSpacing: '0.15em',
-                fontFamily: "'Playfair Display', serif"
-              }}>
-                LANGUAGES
-              </h3>
+          <div className="skill-card">
+            <div className="skill-card-header">
+              <h3 className="skill-card-title">LANGUAGES</h3>
             </div>
             <div className="flex flex-wrap gap-2 md:gap-2.5">
               {['Python', 'Java', 'C/C++', 'SQL', 'HTML/CSS'].map((skill, i) => (
-                <span key={skill} className="font-medium tracking-wide px-3 md:px-4 py-1.5 md:py-2 border hover:scale-105 transition-all duration-300 cursor-pointer text-xs md:text-sm" style={{
-                  color: '#490F0F',
-                  borderColor: '#490F0F',
-                  backgroundColor: 'white',
-                  letterSpacing: '0.05em',
-                  fontFamily: "'Playfair Display', serif",
-                  transitionDelay: `${i * 50}ms`
-                }}>
+                <span key={skill} className="skill-badge" style={{ transitionDelay: `${i * 50}ms` }}>
                   {skill}
                 </span>
               ))}
             </div>
           </div>
           
-          <div className="p-6 md:p-8 border bg-gradient-to-br from-white to-gray-50" style={{ borderColor: '#E1D6D9' }}>
-            <div className="mb-5 md:mb-6 pb-4 md:pb-5 border-b" style={{ borderColor: '#E1D6D9' }}>
-              <h3 className="font-bold tracking-widest text-sm md:text-base" style={{ 
-                color: '#BD273B',
-                letterSpacing: '0.15em',
-                fontFamily: "'Playfair Display', serif"
-              }}>
-                FRAMEWORKS
-              </h3>
+          <div className="skill-card">
+            <div className="skill-card-header">
+              <h3 className="skill-card-title">FRAMEWORKS</h3>
             </div>
             <div className="flex flex-wrap gap-2 md:gap-2.5">
               {['React', 'FastAPI', 'Flask', 'Spring Boot', 'Node.js', 'Docker'].map((skill, i) => (
-                <span key={skill} className="font-medium tracking-wide px-3 md:px-4 py-1.5 md:py-2 border hover:scale-105 transition-all duration-300 cursor-pointer text-xs md:text-sm" style={{
-                  color: '#BD273B',
-                  borderColor: '#BD273B',
-                  backgroundColor: 'white',
-                  letterSpacing: '0.05em',
-                  fontFamily: "'Playfair Display', serif",
-                  transitionDelay: `${i * 50}ms`
-                }}>
+                <span key={skill} className="skill-badge" style={{ transitionDelay: `${i * 50}ms` }}>
                   {skill}
                 </span>
               ))}
             </div>
           </div>
           
-          <div className="p-6 md:p-8 border bg-gradient-to-br from-white to-gray-50" style={{ borderColor: '#E1D6D9' }}>
-            <div className="mb-5 md:mb-6 pb-4 md:pb-5 border-b" style={{ borderColor: '#E1D6D9' }}>
-              <h3 className="font-bold tracking-widest text-sm md:text-base" style={{ 
-                color: '#BD273B',
-                letterSpacing: '0.15em',
-                fontFamily: "'Playfair Display', serif"
-              }}>
-                CONCEPTS
-              </h3>
+          <div className="skill-card">
+            <div className="skill-card-header">
+              <h3 className="skill-card-title">CONCEPTS</h3>
             </div>
             <div className="flex flex-wrap gap-2 md:gap-2.5">
               {['Machine Learning', 'NLP', 'APIs', 'Cloud', 'CI/CD', 'Kubernetes'].map((skill, i) => (
-                <span key={skill} className="font-medium tracking-wide px-3 md:px-4 py-1.5 md:py-2 border hover:scale-105 transition-all duration-300 cursor-pointer text-xs md:text-sm" style={{
-                  color: '#365245',
-                  borderColor: '#365245',
-                  backgroundColor: 'white',
-                  letterSpacing: '0.05em',
-                  fontFamily: "'Playfair Display', serif",
-                  transitionDelay: `${i * 50}ms`
-                }}>
+                <span key={skill} className="skill-badge" style={{ transitionDelay: `${i * 50}ms` }}>
                   {skill}
                 </span>
               ))}
@@ -704,36 +586,24 @@ const PixelPortfolio = () => {
         </div>
       </div>
 
-      {/* Certifications Section - Responsive */}
+      {/* Certifications Section */}
       <div ref={certificationsRef} className="relative z-10 container mx-auto px-4 md:px-8 py-16 md:py-28">
-        <div className="flex items-center gap-4 md:gap-8 mb-10 md:mb-14">
-          <div className="flex-1 h-px" style={{ backgroundColor: '#E1D6D9' }} />
-          <h2 className="font-bold text-center whitespace-nowrap text-2xl md:text-4xl" style={{ 
-            color: '#490F0F',
-            letterSpacing: '0.1em'
-          }}>
-            Certifications
-          </h2>
-          <div className="flex-1 h-px" style={{ backgroundColor: '#E1D6D9' }} />
+        <div className="section-header">
+          <div className="section-divider" />
+          <h2 className="section-title">Certifications</h2>
+          <div className="section-divider" />
         </div>
         
         <div className="max-w-4xl mx-auto">
-          <div className="bg-white border-2 p-6 md:p-10 hover:shadow-xl transition-all duration-500 hover:-translate-y-1 group relative overflow-hidden" style={{ 
-            borderColor: '#365245'
-          }}>
-            <div className="absolute top-0 right-0 w-16 md:w-20 h-16 md:h-20 border-t-4 border-r-4" style={{ borderColor: '#BD273B' }} />
+          <div className="cert-card">
+            <div className="cert-corner" />
             
             <div className="flex flex-col md:flex-row justify-between items-start mb-5 md:mb-6 gap-4 md:gap-6">
               <div className="flex-1">
-                <h3 className="font-bold mb-2 md:mb-3 tracking-wide text-lg md:text-2xl" style={{ 
-                  color: '#490F0F'
-                }}>
+                <h3 className="text-lg md:text-2xl font-bold mb-2 md:mb-3 tracking-wide text-primary">
                   Databases and SQL for Data Science with Python
                 </h3>
-                <div className="font-semibold tracking-widest mb-4 md:mb-5 text-base md:text-lg" style={{ 
-                  color: '#BD273B',
-                  letterSpacing: '0.15em'
-                }}>
+                <div className="text-base md:text-lg font-semibold tracking-widest mb-4 md:mb-5 text-accent-primary" style={{ letterSpacing: '0.15em' }}>
                   IBM • Coursera
                 </div>
               </div>
@@ -741,16 +611,7 @@ const PixelPortfolio = () => {
             
             <div className="flex flex-wrap gap-2 md:gap-2.5 mb-5 md:mb-6">
               {['SQL', 'Python', 'Data Science', 'Database Management'].map((skill, i) => (
-                <span
-                  key={i}
-                  className="px-3 md:px-4 py-1.5 md:py-2 font-medium tracking-wide border-2 transition-all duration-300 text-xs md:text-sm"
-                  style={{ 
-                    borderColor: '#365245',
-                    color: '#365245',
-                    backgroundColor: '#f8f6f7',
-                    letterSpacing: '0.05em'
-                  }}
-                >
+                <span key={i} className="cert-badge">
                   {skill}
                 </span>
               ))}
@@ -760,63 +621,56 @@ const PixelPortfolio = () => {
               href="https://coursera.org/share/385f250354e8f932661082e2a4007fcc"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-block px-6 md:px-8 py-3 md:py-3.5 font-medium tracking-widest transition-all duration-300 hover:scale-105 relative overflow-hidden group text-xs md:text-sm"
-              style={{
-                backgroundColor: '#490F0F',
-                color: '#ffffff',
-                letterSpacing: '0.2em'
-              }}
+              className="btn-primary"
             >
               <span className="relative z-10">VIEW CERTIFICATE</span>
-              <div className="absolute inset-0 bg-[#BD273B] transform translate-x-full group-hover:translate-x-0 transition-transform duration-500" />
+              <div className="btn-primary-overlay" />
             </a>
           </div>
         </div>
       </div>
 
-      {/* Contact Section - Responsive */}
+      {/* Contact Section */}
       <div ref={contactRef} className="relative z-10 container mx-auto px-4 md:px-8 py-16 md:py-28">
-        <div className="border-2 p-8 md:p-14 text-center relative" style={{ 
-          borderColor: '#490F0F',
-          backgroundColor: '#fcfbfb'
-        }}>
-          <div className="absolute top-4 md:top-6 left-4 md:left-6 w-3 md:w-4 h-3 md:h-4 border-2" style={{ borderColor: '#BD273B' }} />
-          <div className="absolute top-4 md:top-6 right-4 md:right-6 w-3 md:w-4 h-3 md:h-4 border-2" style={{ borderColor: '#BD273B' }} />
-          <div className="absolute bottom-4 md:bottom-6 left-4 md:left-6 w-3 md:w-4 h-3 md:h-4 border-2" style={{ borderColor: '#BD273B' }} />
-          <div className="absolute bottom-4 md:bottom-6 right-4 md:right-6 w-3 md:w-4 h-3 md:h-4 border-2" style={{ borderColor: '#BD273B' }} />
+        <div className="contact-card">
+          <div className="contact-corner contact-corner-tl" />
+          <div className="contact-corner contact-corner-tr" />
+          <div className="contact-corner contact-corner-bl" />
+          <div className="contact-corner contact-corner-br" />
           
           <div className="mb-6 md:mb-8">
-            <h2 className="font-bold mb-4 md:mb-6 tracking-widest text-2xl md:text-4xl" style={{ 
-              color: '#490F0F',
-              letterSpacing: '0.15em',
-              fontFamily: "'Playfair Display', serif"
-            }}>
+            <h2 className="text-2xl md:text-4xl font-bold mb-4 md:mb-6 tracking-widest text-primary playfair-font" style={{ letterSpacing: '0.15em' }}>
               LET'S CONNECT!
             </h2>
           </div>
           
-          <p className="tracking-wide mb-8 md:mb-10 max-w-lg mx-auto text-sm md:text-lg" style={{ 
-            color: '#490F0F'
-          }}>
+          <p className="tracking-wide mb-8 md:mb-10 max-w-lg mx-auto text-sm md:text-lg text-primary">
             Open to full-time opportunities and interesting projects
           </p>
           
           <div className="flex flex-col sm:flex-row justify-center gap-4 md:gap-5">
-            <a href="mailto:munazzah.2324@gmail.com" className="px-8 md:px-10 py-3 md:py-4 font-medium tracking-widest transition-all duration-300 hover:scale-[1.02] relative overflow-hidden group text-xs md:text-sm" style={{ 
-              backgroundColor: '#490F0F',
-              color: '#ffffff',
-              letterSpacing: '0.2em'
-            }}>
+            <a 
+              href="mailto:munazzah.2324@gmail.com" 
+              className="btn-primary"
+            >
               <span className="relative z-10">EMAIL ME</span>
-              <div className="absolute inset-0 bg-[#BD273B] transform translate-y-full group-hover:translate-y-0 transition-transform duration-500" />
+              <div className="btn-primary-overlay" />
             </a>
-            <a href="https://linkedin.com/in/munazzah-tahreem" target="_blank" rel="noopener noreferrer" className="px-8 md:px-10 py-3 md:py-4 font-medium tracking-widest border-2 transition-all duration-300 hover:scale-[1.02] group text-xs md:text-sm" style={{ 
-              borderColor: '#365245',
-              color: '#365245',
-              letterSpacing: '0.2em'
-            }}>
+            <a 
+              href="https://linkedin.com/in/munazzah-tahreem" 
+              target="_blank" 
+              rel="noopener noreferrer" 
+              className="btn-secondary"
+            >
               <span className="relative z-10">LINKEDIN</span>
-              <div className="absolute inset-0 bg-[#365245] opacity-0 group-hover:opacity-10 transition-opacity duration-300" />
+            </a>
+            <a 
+              href="https://github.com/munaz-zah" 
+              target="_blank" 
+              rel="noopener noreferrer" 
+              className="btn-secondary"
+            >
+              <span className="relative z-10">GITHUB</span>
             </a>
           </div>
         </div>
@@ -826,6 +680,48 @@ const PixelPortfolio = () => {
 
       <style jsx>{`
         @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,700&family=Libre+Baskerville:wght@400;700&display=swap');
+        
+        /* ═══════════════════════════════════════════════════════════ */
+        /* CSS VARIABLES - SEMANTIC COLOR SYSTEM */
+        /* ═══════════════════════════════════════════════════════════ */
+        
+        :root {
+          /* Light Theme - Romantic burgundy/rose */
+          --bg-main: #FAF7F5;
+          --bg-surface: #FFFFFF;
+          --text-primary: #2B1E1E;
+          --text-muted: #6F5A5E;
+          --accent-primary: #7B2C3D;
+          --accent-secondary: #E8B4BC;
+          --border-subtle: #E6DADD;
+        }
+        
+        [data-theme="dark"] {
+          /* Dark Theme - Moody sophistication */
+          --bg-main: #120A0D;
+          --bg-surface: #1E1216;
+          --text-primary: #F4ECE8;
+          --text-muted: #9C8C90;
+          --accent-primary: #C97A88;
+          --accent-secondary: #E3A6B1;
+          --border-subtle: #3A2A2E;
+        }
+        
+        /* ═══════════════════════════════════════════════════════════ */
+        /* SEMANTIC COLOR CLASSES */
+        /* ═══════════════════════════════════════════════════════════ */
+        
+        .bg-main { background-color: var(--bg-main); }
+        .bg-surface { background-color: var(--bg-surface); }
+        .text-primary { color: var(--text-primary); }
+        .text-muted { color: var(--text-muted); }
+        .text-accent-primary { color: var(--accent-primary); }
+        .text-accent-secondary { color: var(--accent-secondary); }
+        .border-subtle { border-color: var(--border-subtle); }
+        
+        /* ═══════════════════════════════════════════════════════════ */
+        /* BASE STYLES */
+        /* ═══════════════════════════════════════════════════════════ */
         
         * {
           font-family: 'Libre Baskerville', serif;
@@ -844,35 +740,671 @@ const PixelPortfolio = () => {
           cursor: ${!isMobile ? 'none' : 'pointer'};
         }
         
-        @keyframes spin {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
-        
-        @keyframes spin-slow {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
-        
-        .animate-spin-slow {
-          animation: spin-slow 3s linear infinite;
-        }
-        
         ::selection {
-          background-color: #BD273B;
-          color: white;
-        }
-        
-        ::-moz-selection {
-          background-color: #BD273B;
-          color: white;
+          background-color: var(--accent-primary);
+          color: var(--bg-surface);
         }
         
         html {
           scroll-behavior: smooth;
         }
         
-        /* Mobile optimizations */
+        /* ═══════════════════════════════════════════════════════════ */
+        /* PATTERN & BACKGROUND */
+        /* ═══════════════════════════════════════════════════════════ */
+        
+        .pattern-bg {
+          background-image: 
+            repeating-linear-gradient(45deg, var(--border-subtle) 0, var(--border-subtle) 1px, transparent 0, transparent 50%),
+            repeating-linear-gradient(-45deg, var(--border-subtle) 0, var(--border-subtle) 1px, transparent 0, transparent 50%);
+          background-size: 60px 60px;
+          opacity: 0.15;
+        }
+        
+        /* ═══════════════════════════════════════════════════════════ */
+        /* LOADING SCREEN */
+        /* ═══════════════════════════════════════════════════════════ */
+        
+        .loading-circle {
+          position: absolute;
+          border-radius: 9999px;
+          border-width: 3px;
+          border-style: solid;
+          border-color: var(--accent-primary);
+          border-top-color: transparent;
+        }
+        
+        .loading-circle-1 {
+          inset: 0;
+          animation: spin 3s linear infinite;
+        }
+        
+        .loading-circle-2 {
+          inset: 1.5rem;
+          border-color: var(--accent-secondary);
+          border-top-color: transparent;
+          animation: spin 4s linear infinite reverse;
+        }
+        
+        .loading-circle-3 {
+          inset: 3rem;
+          border-color: var(--text-muted);
+          border-top-color: transparent;
+          animation: spin 5s linear infinite;
+        }
+        
+        @keyframes spin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        
+        /* ═══════════════════════════════════════════════════════════ */
+        /* CURSOR */
+        /* ═══════════════════════════════════════════════════════════ */
+        
+        .cursor-custom {
+          position: fixed;
+          pointer-events: none;
+          z-index: 9999;
+          width: 16px;
+          height: 16px;
+          transition: transform 150ms;
+        }
+        
+        .cursor-ring {
+          width: 100%;
+          height: 100%;
+          border-radius: 9999px;
+          border: 2px solid var(--accent-primary);
+          background-color: color-mix(in srgb, var(--accent-primary) 20%, transparent);
+        }
+        
+        .cursor-dot {
+          position: absolute;
+          inset: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        
+        .cursor-dot::after {
+          content: '';
+          width: 6px;
+          height: 6px;
+          border-radius: 9999px;
+          background-color: var(--accent-primary);
+        }
+        
+        /* ═══════════════════════════════════════════════════════════ */
+        /* THEME TOGGLE */
+        /* ═══════════════════════════════════════════════════════════ */
+        
+        .theme-toggle {
+          position: fixed;
+          top: 5rem;
+          right: 1rem;
+          z-index: 50;
+          padding: 0.75rem;
+          border-radius: 9999px;
+          background-color: var(--bg-surface);
+          border: 2px solid var(--border-subtle);
+          color: var(--text-primary);
+          transition: all 300ms;
+          box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+        
+        .theme-toggle:hover {
+          transform: scale(1.1);
+        }
+        
+        @media (min-width: 768px) {
+          .theme-toggle {
+            right: 2rem;
+          }
+        }
+        
+        /* ═══════════════════════════════════════════════════════════ */
+        /* NAVIGATION */
+        /* ═══════════════════════════════════════════════════════════ */
+        
+        .nav-bar {
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          z-index: 40;
+          padding: 1rem 1.5rem;
+          background-color: color-mix(in srgb, var(--bg-main) 95%, transparent);
+          backdrop-filter: blur(8px);
+          border-bottom: 1px solid var(--border-subtle);
+          transition: all 500ms;
+        }
+        
+        .nav-link {
+          font-size: 0.75rem;
+          font-weight: 500;
+          letter-spacing: 0.1em;
+          color: var(--text-primary);
+          opacity: 0.6;
+          transition: all 300ms;
+          position: relative;
+        }
+        
+        .nav-link:hover {
+          opacity: 1;
+        }
+        
+        .nav-link-active {
+          color: var(--accent-primary);
+          opacity: 1;
+        }
+        
+        .nav-underline {
+          position: absolute;
+          bottom: -0.25rem;
+          left: 0;
+          right: 0;
+          height: 1px;
+          background-color: var(--accent-primary);
+          transform: scaleX(0);
+          transform-origin: left;
+          transition: transform 300ms;
+        }
+        
+        .nav-link:hover .nav-underline,
+        .nav-underline-active {
+          transform: scaleX(1);
+        }
+        
+        @media (min-width: 768px) {
+          .nav-bar {
+            padding: 1.5rem;
+          }
+          .nav-link {
+            font-size: 1rem;
+          }
+        }
+        
+        /* ═══════════════════════════════════════════════════════════ */
+        /* BUTTONS */
+        /* ═══════════════════════════════════════════════════════════ */
+        
+        .btn-primary {
+          display: inline-block;
+          padding: 0.75rem 2rem;
+          font-size: 0.75rem;
+          font-weight: 500;
+          letter-spacing: 0.2em;
+          text-align: center;
+          background-color: var(--accent-primary);
+          color: var(--bg-surface);
+          transition: all 300ms;
+          position: relative;
+          overflow: hidden;
+          width: 100%;
+        }
+        
+        .btn-primary-overlay {
+          position: absolute;
+          inset: 0;
+          background-color: var(--accent-secondary);
+          transform: translateX(-100%);
+          transition: transform 500ms;
+        }
+        
+        .btn-primary:hover {
+          transform: scale(1.02);
+        }
+        
+        .btn-primary:hover .btn-primary-overlay {
+          transform: translateX(0);
+        }
+        
+        .btn-secondary {
+          display: inline-block;
+          padding: 0.75rem 2rem;
+          font-size: 0.75rem;
+          font-weight: 500;
+          letter-spacing: 0.2em;
+          text-align: center;
+          background-color: transparent;
+          color: var(--text-primary);
+          border: 2px solid var(--text-primary);
+          transition: all 300ms;
+          position: relative;
+          width: 100%;
+        }
+        
+        .btn-secondary-overlay {
+          position: absolute;
+          inset: 0;
+          border: 2px solid var(--accent-primary);
+          opacity: 0;
+          transition: opacity 300ms;
+        }
+        
+        .btn-secondary:hover {
+          transform: scale(1.02);
+        }
+        
+        .btn-secondary:hover .btn-secondary-overlay {
+          opacity: 1;
+        }
+        
+        @media (min-width: 640px) {
+          .btn-primary,
+          .btn-secondary {
+            width: auto;
+          }
+        }
+        
+        @media (min-width: 768px) {
+          .btn-primary,
+          .btn-secondary {
+            padding: 1rem 2.5rem;
+            font-size: 0.875rem;
+          }
+        }
+        
+        /* ═══════════════════════════════════════════════════════════ */
+        /* SECTIONS */
+        /* ═══════════════════════════════════════════════════════════ */
+        
+        .section-header {
+          display: flex;
+          align-items: center;
+          gap: 1rem;
+          margin-bottom: 2.5rem;
+        }
+        
+        .section-divider {
+          flex: 1;
+          height: 1px;
+          background-color: var(--border-subtle);
+          transition: background-color 500ms;
+        }
+        
+        .section-title {
+          font-size: 1.5rem;
+          font-weight: 700;
+          text-align: center;
+          white-space: nowrap;
+          color: var(--text-primary);
+          letter-spacing: 0.1em;
+          transition: color 500ms;
+        }
+        
+        @media (min-width: 768px) {
+          .section-header {
+            gap: 2rem;
+            margin-bottom: 3.5rem;
+          }
+          .section-title {
+            font-size: 2.25rem;
+          }
+        }
+        
+        /* ═══════════════════════════════════════════════════════════ */
+        /* CARDS */
+        /* ═══════════════════════════════════════════════════════════ */
+        
+        .card {
+          border: 1px solid var(--border-subtle);
+          background-color: var(--bg-surface);
+          padding: 1.5rem 2.5rem;
+          transition: all 500ms;
+          position: relative;
+          overflow: hidden;
+        }
+        
+        .card:hover {
+          box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+          transform: translateY(-0.25rem);
+        }
+        
+        .card-decorated {
+          position: relative;
+        }
+        
+        .card-corner {
+          position: absolute;
+          width: 3rem;
+          height: 3rem;
+          border-color: var(--accent-primary);
+          transition: border-color 500ms;
+        }
+        
+        .card-corner-tl {
+          top: 0;
+          left: 0;
+          border-top: 1px solid;
+          border-left: 1px solid;
+        }
+        
+        .card-corner-tr {
+          top: 0;
+          right: 0;
+          border-top: 1px solid;
+          border-right: 1px solid;
+        }
+        
+        .card-corner-bl {
+          bottom: 0;
+          left: 0;
+          border-bottom: 1px solid;
+          border-left: 1px solid;
+        }
+        
+        .card-corner-br {
+          bottom: 0;
+          right: 0;
+          border-bottom: 1px solid;
+          border-right: 1px solid;
+        }
+        
+        @media (min-width: 768px) {
+          .card {
+            padding: 2.5rem;
+          }
+          .card-corner {
+            width: 4rem;
+            height: 4rem;
+          }
+        }
+        
+        /* ═══════════════════════════════════════════════════════════ */
+        /* BADGES */
+        /* ═══════════════════════════════════════════════════════════ */
+        
+        .badge-date {
+          font-size: 0.75rem;
+          font-weight: 500;
+          letter-spacing: 0.1em;
+          padding: 0.5rem 1rem;
+          color: var(--text-primary);
+          background-color: var(--accent-secondary);
+          transition: all 500ms;
+        }
+        
+        @media (min-width: 768px) {
+          .badge-date {
+            font-size: 0.875rem;
+            padding: 0.5rem 1.25rem;
+          }
+        }
+        
+        /* ═══════════════════════════════════════════════════════════ */
+        /* PROJECTS */
+        /* ═══════════════════════════════════════════════════════════ */
+        
+        .project-card {
+          border: 1px solid var(--border-subtle);
+          background-color: var(--bg-surface);
+          padding: 1.5rem 2rem;
+          transition: all 500ms;
+          position: relative;
+          overflow: hidden;
+          cursor: pointer;
+        }
+        
+        .project-card:hover {
+          box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+          transform: translateY(-0.5rem);
+        }
+        
+        .project-index {
+          position: absolute;
+          top: 1rem;
+          right: 1rem;
+          font-size: clamp(2.5rem, 8vw, 4rem);
+          line-height: 1;
+          font-weight: 700;
+          color: var(--accent-primary);
+          opacity: 0.1;
+          transition: color 500ms;
+        }
+        
+        .project-icon {
+          width: 3rem;
+          height: 3rem;
+          margin-bottom: 1rem;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 0.125rem;
+          background-color: color-mix(in srgb, var(--accent-primary) 10%, transparent);
+          border: 2px solid color-mix(in srgb, var(--accent-primary) 20%, transparent);
+          transition: all 300ms;
+        }
+        
+        .project-icon-inner {
+          width: 1.5rem;
+          height: 1.5rem;
+          border-radius: 0.125rem;
+          background-color: var(--accent-primary);
+        }
+        
+        .project-title {
+          display: block;
+          font-size: 1.125rem;
+          font-weight: 700;
+          margin-bottom: 0.5rem;
+          letter-spacing: 0.025em;
+          color: var(--accent-primary);
+          transition: all 300ms;
+        }
+        
+        .project-title:hover {
+          text-decoration: underline;
+        }
+        
+        .tech-badge {
+          padding: 0.375rem 0.75rem;
+          font-size: 0.75rem;
+          font-weight: 500;
+          letter-spacing: 0.05em;
+          border: 1px solid color-mix(in srgb, var(--accent-primary) 30%, transparent);
+          color: var(--accent-primary);
+          background-color: transparent;
+          transition: all 300ms;
+        }
+        
+        .project-card:hover .tech-badge {
+          border-color: var(--accent-primary);
+        }
+        
+        .project-link {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.5rem;
+          font-size: 0.75rem;
+          font-weight: 500;
+          letter-spacing: 0.05em;
+          color: var(--accent-primary);
+          transition: all 300ms;
+        }
+        
+        .project-link:hover {
+          gap: 0.75rem;
+        }
+        
+        @media (min-width: 768px) {
+          .project-card {
+            padding: 2rem;
+          }
+          .project-icon {
+            width: 3.5rem;
+            height: 3.5rem;
+            margin-bottom: 1.25rem;
+          }
+          .project-icon-inner {
+            width: 1.75rem;
+            height: 1.75rem;
+          }
+          .project-title {
+            font-size: 1.5rem;
+            margin-bottom: 0.75rem;
+          }
+          .project-link {
+            font-size: 0.875rem;
+          }
+        }
+        
+        /* ═══════════════════════════════════════════════════════════ */
+        /* SKILLS */
+        /* ═══════════════════════════════════════════════════════════ */
+        
+        .skill-card {
+          padding: 1.5rem 2rem;
+          border: 1px solid var(--border-subtle);
+          background: linear-gradient(to bottom right, var(--bg-surface), var(--bg-main));
+          transition: all 500ms;
+        }
+        
+        .skill-card-header {
+          margin-bottom: 1.25rem;
+          padding-bottom: 1rem;
+          border-bottom: 1px solid var(--border-subtle);
+          transition: border-color 500ms;
+        }
+        
+        .skill-card-title {
+          font-size: 0.875rem;
+          font-weight: 700;
+          letter-spacing: 0.15em;
+          color: var(--accent-primary);
+          font-family: 'Playfair Display', serif;
+          transition: color 500ms;
+        }
+        
+        .skill-badge {
+          padding: 0.375rem 0.75rem;
+          font-size: 0.75rem;
+          font-weight: 500;
+          letter-spacing: 0.05em;
+          border: 1px solid var(--accent-primary);
+          color: var(--accent-primary);
+          background-color: var(--bg-surface);
+          font-family: 'Playfair Display', serif;
+          transition: all 300ms;
+          cursor: pointer;
+        }
+        
+        .skill-badge:hover {
+          transform: scale(1.05);
+        }
+        
+        @media (min-width: 768px) {
+          .skill-card {
+            padding: 2rem;
+          }
+          .skill-card-header {
+            margin-bottom: 1.5rem;
+            padding-bottom: 1.25rem;
+          }
+          .skill-card-title {
+            font-size: 1rem;
+          }
+          .skill-badge {
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+          }
+        }
+        
+        /* ═══════════════════════════════════════════════════════════ */
+        /* CERTIFICATIONS */
+        /* ═══════════════════════════════════════════════════════════ */
+        
+        .cert-card {
+          border: 2px solid var(--accent-secondary);
+          background-color: var(--bg-surface);
+          padding: 1.5rem 2.5rem;
+          position: relative;
+          overflow: hidden;
+          transition: all 500ms;
+        }
+        
+        .cert-card:hover {
+          box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+          transform: translateY(-0.25rem);
+        }
+        
+        .cert-corner {
+          position: absolute;
+          top: 0;
+          right: 0;
+          width: 4rem;
+          height: 4rem;
+          border-top: 4px solid var(--accent-primary);
+          border-right: 4px solid var(--accent-primary);
+          transition: border-color 500ms;
+        }
+        
+        .cert-badge {
+          padding: 0.375rem 0.75rem;
+          font-size: 0.75rem;
+          font-weight: 500;
+          letter-spacing: 0.05em;
+          border: 2px solid var(--accent-secondary);
+          color: var(--accent-secondary);
+          background-color: color-mix(in srgb, var(--accent-secondary) 10%, var(--bg-main));
+          transition: all 300ms;
+        }
+        
+        @media (min-width: 768px) {
+          .cert-card {
+            padding: 2.5rem;
+          }
+          .cert-corner {
+            width: 5rem;
+            height: 5rem;
+          }
+          .cert-badge {
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+          }
+        }
+        
+        /* ═══════════════════════════════════════════════════════════ */
+        /* CONTACT */
+        /* ═══════════════════════════════════════════════════════════ */
+        
+        .contact-card {
+          border: 2px solid var(--accent-primary);
+          background-color: var(--bg-surface);
+          padding: 2rem 3.5rem;
+          text-align: center;
+          position: relative;
+          transition: all 500ms;
+        }
+        
+        .contact-corner {
+          position: absolute;
+          width: 0.75rem;
+          height: 0.75rem;
+          border: 2px solid var(--accent-primary);
+          transition: border-color 500ms;
+        }
+        
+        .contact-corner-tl { top: 1rem; left: 1rem; }
+        .contact-corner-tr { top: 1rem; right: 1rem; }
+        .contact-corner-bl { bottom: 1rem; left: 1rem; }
+        .contact-corner-br { bottom: 1rem; right: 1rem; }
+        
+        @media (min-width: 768px) {
+          .contact-card {
+            padding: 3.5rem;
+          }
+          .contact-corner {
+            width: 1rem;
+            height: 1rem;
+          }
+          .contact-corner-tl { top: 1.5rem; left: 1.5rem; }
+          .contact-corner-tr { top: 1.5rem; right: 1.5rem; }
+          .contact-corner-bl { bottom: 1.5rem; left: 1.5rem; }
+          .contact-corner-br { bottom: 1.5rem; right: 1.5rem; }
+        }
+        
         @media (max-width: 768px) {
           body {
             overflow-x: hidden;
