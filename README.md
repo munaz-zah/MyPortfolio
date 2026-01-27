@@ -1,63 +1,33 @@
-# Munazzah Tahreem - Portfolio
+# Munazzah Tahreem
 
-A modern, interactive 3D portfolio built with React, Three.js, and Tailwind CSS.
+Personal portfolio showcasing my work, projects, and interests.
 
-## 🚀 Quick Start
+Live: https://munazzah.vercel.app
 
-```bash
-# Install dependencies
-npm install
+## About
 
-# Run development server
-npm run dev
+This portfolio is a collection of things I’ve built and experimented with—primarily focused on frontend development, UI/UX, and interactive experiences. It’s designed to be simple, fast, and easy to explore, without unnecessary noise.
 
-# Build for production
-npm run build
-```
+## Tech Stack
 
-## 📦 What's Included
+- React  
+- Three.js  
+- Tailwind CSS  
+- Vite  
 
-- ✨ Interactive 3D geometric shapes with Three.js
-- 🎨 Responsive design (mobile, tablet, desktop)
-- 🔤 Beautiful Playfair Display typography
-- 💼 Project showcase with GitHub links
-- 📜 Certifications section
-- 📧 Contact form
+## Local Setup
 
-## 🌐 Deploy for FREE
+    npm install
+    npm run dev
 
-Choose one of these free hosting options:
+## Deployment
 
-### Option 1: Vercel (Recommended)
-1. Push to GitHub
-2. Import to Vercel
-3. Deploy in 1 click
-4. Get: `your-name.vercel.app`
+The site is deployed on Vercel and updates automatically with every push to the main branch.
 
-### Option 2: Netlify
-1. Run `npm run build`
-2. Drag `dist` folder to Netlify
-3. Live instantly
+## Notes
 
-### Option 3: GitHub Pages
-```bash
-npm install --save-dev gh-pages
-npm run deploy
-```
-
-📖 **See DEPLOYMENT_GUIDE.md for detailed instructions**
-
-## 🛠️ Built With
-
-- React 18
-- Three.js (3D graphics)
-- Tailwind CSS
-- Vite (build tool)
-
-## 📝 License
-
-MIT License - feel free to use this for your own portfolio!
+This project is actively evolving. Layouts, animations, and content may change as I refine the design and add new work.
 
 ---
 
-Made with ❤️ by Munazzah Tahreem
+© Munazzah Tahreem
