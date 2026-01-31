@@ -20,7 +20,7 @@ const PixelPortfolio = () => {
   const certificationsRef = useRef(null);
   const contactRef = useRef(null);
   
-  const fullText = "Full-stack engineer transforming complexity into elegant, scalable systems. Specializing in Java, Python, machine learning, and modern web technologies.";
+  const fullText = "I like working with data to spot patterns, solve messy problems and build systems that actually scale. Currently exploring how tech, ML and good decisions come together to make platforms safer and smarter!";
 
   // Apply theme to document root
   useEffect(() => {
@@ -377,7 +377,7 @@ const PixelPortfolio = () => {
           <div className="text-xl md:text-3xl mb-6 md:mb-8 font-bold text-accent-secondary playfair-font" style={{ 
             letterSpacing: '0.05em'
           }}>
-            Full-Stack Engineer & ML Enthusiast
+            Data Analyst & ML Engineer
           </div>
           
           <div className="text-base md:text-xl mb-10 md:mb-14 min-h-[100px] md:min-h-[120px] leading-relaxed max-w-3xl font-medium text-primary">
@@ -468,7 +468,7 @@ const PixelPortfolio = () => {
               tech: ['Java', 'React', 'Docker', 'Spring Boot'],
               desc: 'Full-stack steganography platform using LSB algorithm with RESTful APIs for secure image-based data concealment and extraction.',
               index: '01',
-              github: 'https://github.com/munaz-zah/MyPortfolio'
+              github: 'https://github.com/munaz-zah/HideNseek'
             },
             { 
               title: 'DocuMind', 
