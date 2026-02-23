@@ -377,7 +377,7 @@ const PixelPortfolio = () => {
           <div className="text-xl md:text-3xl mb-6 md:mb-8 font-bold text-accent-secondary playfair-font" style={{ 
             letterSpacing: '0.05em'
           }}>
-            Data Analyst & ML Engineer
+            Software Engineer and AI - ML enthusiast
           </div>
           
           <div className="text-base md:text-xl mb-10 md:mb-14 min-h-[100px] md:min-h-[120px] leading-relaxed max-w-3xl font-medium text-primary">
